@@ -1,17 +1,15 @@
 
-[![tic](https://github.com/mlampros/nmslibR/workflows/tic/badge.svg?branch=master)](https://github.com/mlampros/nmslibR/actions)
-[![codecov.io](https://codecov.io/github/mlampros/nmslibR/coverage.svg?branch=master)](https://codecov.io/github/mlampros/nmslibR?branch=master)
-[![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/nmslibR)](http://cran.r-project.org/package=nmslibR)
-[![Downloads](http://cranlogs.r-pkg.org/badges/grand-total/nmslibR?color=blue)](http://www.r-pkg.org/pkg/nmslibR)
-<a href="https://www.buymeacoffee.com/VY0x8snyh" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" height="21px" ></a>
-[![Dependencies](https://tinyverse.netlify.com/badge/nmslibR)](https://cran.r-project.org/package=nmslibR)
+[![R-CMD-check](https://github.com/mlampros/nmslibR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/mlampros/nmslibR/actions/workflows/R-CMD-check.yaml)
+[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/nmslibR)](https://CRAN.R-project.org/package=nmslibR)
+[![Downloads](https://cranlogs.r-pkg.org/badges/grand-total/nmslibR?color=blue)](https://www.r-pkg.org/pkg/nmslibR)
+[![status](https://tinyverse.netlify.app/badge/nmslibR)](https://CRAN.R-project.org/package=nmslibR)
 
 
 ## nmslibR (Non Metric Space Library in R)
 <br>
 
 
-The **nmslibR** package is a wrapper of the [Non-Metric Space Library (NMSLIB)](https://github.com/nmslib/nmslib) *python* package. More details on the functionality of the *nmslibR* package can be found in the [blog-post](http://mlampros.github.io/2018/02/27/the_nmslibR_package/) and in the package Documentation.
+The **nmslibR** package is a wrapper of the [Non-Metric Space Library (NMSLIB)](https://github.com/nmslib/nmslib) *python* package. More details on the functionality of the *nmslibR* package can be found in the [blog-post](https://mlampros.github.io/2018/02/27/the_nmslibR_package/) and in the package Documentation.
 
 <br>
 
@@ -29,227 +27,39 @@ https://github.com/nmslib/nmslib/blob/master/manual/latex/manual.pdf
 
 <br>
 
-* Python (>= 2.7)
+* Python (>= 3.8)
 
+* [nmslib](https://github.com/nmslib/nmslib)
 
-<br>
-
-All modules should be installed in the default python configuration (the configuration that the R-session displays as default), otherwise errors will occur during the *nmslibR* package installation (**reticulate::py_discover_config()** might be useful here). 
-
-<br>
-
-The installation notes for *Linux, Macintosh, Windows* are based on *Python 3*.
+* [scipy](https://scipy.org/)
 
 <br>
 
-#### **Debian/Ubuntu**
+All of them are **installed automatically**: if no Python configuration is selected, the [reticulate](https://github.com/rstudio/reticulate) R package creates a temporary Python environment with them the first time that a function of *nmslibR* uses Python.
 
 <br>
 
-Installation of the system requirements,
+To use your own Python configuration, install the modules in it,
 
-<br>
+```bash
+python3 -m pip install nmslib scipy
+```
+
+and select it in a new R session before the first use of *nmslibR*,
 
 ```R
-
-sudo apt-get install python3-pip
-
-sudo pip3 install --upgrade setuptools
-
-sudo pip3 install -U numpy
-
-sudo pip3 install --upgrade scipy
-
-sudo apt-get install libboost-all-dev libgsl0-dev libeigen3-dev
-
-sudo apt-get install cmake
-
-pip3 install --upgrade pybind11
-
-sudo pip3 install nmslib
-
+reticulate::use_python("/path/to/python", required = TRUE)
 ```
 
 <br>
 
-#### **Fedora**
+When *nmslib* is loaded it might print that the *CPU supports instructions that this binary was not compiled to use*. This is not an error. For the maximum performance compile *nmslib* in your own Python configuration (this requires a C++ compiler),
 
-<br>
-
-Installation of the system requirements,
-
-<br>
-
-```R
-
-dnf install python3-pip
-
-sudo pip3 install --upgrade setuptools
-
-sudo pip3 install -U numpy
-
-sudo pip3 install --upgrade scipy
-
-yum install python3-devel
-
-yum install boost-devel
-
-yum install gsl-devel
-
-yum install eigen3-devel
-
-pip3 install --upgrade pybind11
-
-sudo pip3 install nmslib
-
+```bash
+python3 -m pip install --no-binary :all: nmslib
 ```
 
 <br>
-
-#### **Macintosh OSX**
-
-<br>
-
-Upgrade python to version 3 using, 
-
-
-```R
-
-brew upgrade python
-
-```
-
-<br>
-
-Install the requirements,
-
-<br>
-
-```R
-
-sudo pip3 install --upgrade pip setuptools wheel
-
-sudo pip3 install -U numpy
-
-sudo pip3 install --upgrade scipy
-
-brew install boost
-
-brew install eigen
-
-brew install gsl
-
-brew install cmake
-
-brew link --overwrite cmake
-
-pip3 install --upgrade pybind11
-
-sudo pip3 install nmslib
-
-```
-<br>
-
-
-After a successful installation of the requirements the user should open an R session and give the following *reticulate* command to change to the relevant (brew-python) directory (otherwise the *nmslibR* package won't work properly),
-
-<br>
-
-```R
-
-reticulate::use_python('/usr/local/bin/python3')
-
-
-```
-
-<br>
-
-and then,
-
-<br>
-
-
-```R
-
-reticulate::py_discover_config()
-
-
-```
-
-<br>
-
-to validate that a user is in the python version where *nmslibR* is installed. 
-
-<br><br>
-
-
-
-#### **Windows OS** (the instructions were tested with the version 1.0.0 of the R package, thus use with caution)
-
-<br>
-
-First download of [get-pip.py](https://bootstrap.pypa.io/get-pip.py) for windows
-
-<br>
-
-Update the Environment variables ( Control Panel >> System and Security >> System >> Advanced system settings >> Environment variables >> System variables >> Path >> Edit ) by adding ( for instance in case of python 2.7 ),
-
-<br>
-
-```R
-
-C:\Python36;C:\Python36\Scripts
-
-
-```
-
-<br>
-
-Install the [Build Tools for Visual Studio](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2017)
-
-<br>
-
-Open the Command prompt (console) and install / upgrade the system requirements,
-
-<br>
-
-```R
-
-pip3 install --upgrade pip setuptools wheel
-
-pip3 install -U numpy
-
-pip3 install --upgrade scipy
-
-```
-
-<br>
-
-**Installation of cmake**
-
-<br>
-
-First download cmake for Windows, [win64-x64 Installer](https://cmake.org/download/).
-Once the file is downloaded run the **.exe** file and during installation make sure to **add CMake to the system PATH for all users**.
-
-<br>
-
-
-Then install the *nmslib* library,
-
-<br>
-
-```R
-
-pip3 install --upgrade pybind11
-
-pip3 install nmslib
-
-```
-
-<br>
-
-
 
 ### **Installation of the nmslibR package**
 
@@ -293,8 +103,8 @@ If you use the code of this repository in your paper or research please cite bot
 @Manual{,
   title = {{nmslibR}: Non Metric Space (Approximate) Library in R},
   author = {Lampros Mouselimis},
-  year = {2021},
-  note = {R package version 1.0.7},
+  year = {2026},
+  note = {R package version 1.1.0},
   url = {https://CRAN.R-project.org/package=nmslibR},
 }
 ```

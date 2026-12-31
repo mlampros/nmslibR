@@ -1,11 +1,13 @@
 
-
 #.......................................
 # skip a test if python is not available      [ see: https://github.com/rstudio/reticulate/tree/master/tests/testthat ]
 #.......................................
 
 skip_test_if_no_python <- function() {
-  if (!reticulate::py_available(initialize = FALSE))
+
+  testthat::skip_on_cran()             # the first use of Python can download Python and its modules
+
+  if (!isTRUE(try(reticulate::py_available(initialize = TRUE), silent = TRUE)))
     testthat::skip("Python bindings not available for testing")
 }
 
@@ -16,18 +18,10 @@ skip_test_if_no_python <- function() {
 
 skip_test_if_no_module <- function(MODULE) {                        # MODULE is of type character string ( length(MODULE) >= 1 )
 
-  if (length(MODULE) == 1) {
+  module_exists <- vapply(MODULE, function(x) isTRUE(try(reticulate::py_module_available(x), silent = TRUE)), logical(1))
 
-    module_exists <- reticulate::py_module_available(MODULE)}
+  if (!all(module_exists)) {
 
-  else {
-
-    module_exists <- sum(as.vector(sapply(MODULE, function(x) reticulate::py_module_available(x)))) == length(MODULE)
-  }
-
-  if (!module_exists) {
-
-    testthat::skip(paste0(MODULE, " is not available for testthat-testing"))
+    testthat::skip(paste0(paste(MODULE[!module_exists], collapse = ", "), " is not available for testthat-testing"))
   }
 }
-

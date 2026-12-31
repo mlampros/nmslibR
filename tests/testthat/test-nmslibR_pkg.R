@@ -24,7 +24,7 @@ testthat::test_that("the 'mat_2scipy_sparse' returns a scipy sparse matrix", {
   cl_obj = class(res)[1]                                                             # class is python object
   same_dims = sum(unlist(reticulate::py_to_r(res$shape)) == dim(x)) == 2         # sparse matrix has same dimensions as input dense matrix
 
-  testthat::expect_true( same_dims && cl_obj == "scipy.sparse.csr.csr_matrix"  )
+  testthat::expect_true( same_dims && grepl("csr_matrix$", cl_obj)  )
 })
 
 
@@ -65,7 +65,7 @@ if (Sys.info()["sysname"] != 'Darwin') {
     cl_obj = class(res)[1]                                                             # class is python object
     validate_dims = sum(dim(dgcM) == unlist(reticulate::py_to_r(res$shape))) == 2      # sparse matrix has same dimensions as input R sparse matrix
 
-    testthat::expect_true( validate_dims && cl_obj == "scipy.sparse.csc.csc_matrix" )
+    testthat::expect_true( validate_dims && grepl("csc_matrix$", cl_obj) )
   })
 
 
@@ -85,7 +85,7 @@ if (Sys.info()["sysname"] != 'Darwin') {
     cl_obj = class(res)[1]                                                             # class is python object
     validate_dims = sum(dim(dgrM) == unlist(reticulate::py_to_r(res$shape))) == 2      # sparse matrix has same dimensions as input R sparse matrix
 
-    testthat::expect_true( validate_dims && cl_obj == "scipy.sparse.csr.csr_matrix" )
+    testthat::expect_true( validate_dims && grepl("csr_matrix$", cl_obj) )
   })
 }
 
@@ -301,7 +301,7 @@ if (Sys.info()["sysname"] != 'Darwin') {
     skip_test_if_no_module(c('nmslib', 'scipy'))
 
     mt_2_sprm = mat_2scipy_sparse(X, format = 'sparse_row_matrix')                  # first case : R-matrix to scipy-sparse-row-matrix
-    mt_2_dgr = as(X, "dgRMatrix")
+    mt_2_dgr = as(Matrix::Matrix(X, sparse = TRUE), "RsparseMatrix")
     dgr_2_scsp = TO_scipy_sparse(R_sparse_matrix = mt_2_dgr)                        # second case : R-sparse-matrix to scipy-sparse-row-matrix
 
 

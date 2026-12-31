@@ -36,10 +36,10 @@ mat_2scipy_sparse = function(x, format = 'sparse_row_matrix') {
   if (!inherits(x, "matrix")) stop("the 'x' parameter should be of type 'matrix'", call. = F)
 
   if (format == 'sparse_column_matrix') {
-    return(SCP$sparse$csc_matrix(x))
+    return(SCP$csc_matrix(x))
   }
   else if (format == 'sparse_row_matrix') {
-    return(SCP$sparse$csr_matrix(x))
+    return(SCP$csr_matrix(x))
   }
   else {
     stop("the function can take either a 'sparse_row_matrix' or a 'sparse_column_matrix' for the 'format' parameter as input", call. = F)
@@ -109,10 +109,10 @@ mat_2scipy_sparse = function(x, format = 'sparse_row_matrix') {
 TO_scipy_sparse = function(R_sparse_matrix) {
 
   if (inherits(R_sparse_matrix, "dgCMatrix")) {
-    py_obj = SCP$sparse$csc_matrix(reticulate::tuple(R_sparse_matrix@x, R_sparse_matrix@i, R_sparse_matrix@p), shape = reticulate::tuple(R_sparse_matrix@Dim[1], R_sparse_matrix@Dim[2]))
+    py_obj = SCP$csc_matrix(reticulate::tuple(R_sparse_matrix@x, R_sparse_matrix@i, R_sparse_matrix@p), shape = reticulate::tuple(R_sparse_matrix@Dim[1], R_sparse_matrix@Dim[2]))
   }
   else if (inherits(R_sparse_matrix, "dgRMatrix")) {
-    py_obj = SCP$sparse$csr_matrix(reticulate::tuple(R_sparse_matrix@x, R_sparse_matrix@j, R_sparse_matrix@p), shape = reticulate::tuple(R_sparse_matrix@Dim[1], R_sparse_matrix@Dim[2]))
+    py_obj = SCP$csr_matrix(reticulate::tuple(R_sparse_matrix@x, R_sparse_matrix@j, R_sparse_matrix@p), shape = reticulate::tuple(R_sparse_matrix@Dim[1], R_sparse_matrix@Dim[2]))
   }
   else {
     stop("the 'R_sparse_matrix' parameter should be either a 'dgCMatrix' or a 'dgRMatrix' sparse matrix", call. = F)
@@ -130,7 +130,8 @@ TO_scipy_sparse = function(R_sparse_matrix) {
 #' @param query_data_row a vector to query for
 #' @param query_data the query_data parameter should be of the same type with the \emph{input_data} parameter. Queries to query for
 #' @param k an integer. The number of neighbours to return
-#' @param include_query_data_row_index a boolean. If TRUE then the index of the query data row will be returned as well. It currently defaults to FALSE which means the first matched index is excluded from the results (this parameter will be removed in version 1.1.0 and the output behavior of the function will be changed too - see the deprecation warning)
+#' @param include_query_data_row_index this parameter is deprecated. The \emph{Knn_Query} method returns the \emph{k} nearest neighbours, including the \emph{query_data_row} itself if it is part of the \emph{input_data}. Setting it to FALSE excludes the first neighbour, as in the versions before 1.1.0
+#' @param exclude_self either NULL, TRUE or FALSE. Whether a row should be excluded from its own neighbours. If NULL (the default) then each row is excluded only if the \emph{query_data} is the same object as the \emph{input_data}. If TRUE and the \emph{query_data} differs from the \emph{input_data} (for instance a subset of its rows) then the first neighbour of each row is excluded. Set it to FALSE to receive always the \emph{k} nearest neighbours
 #' @param Index_Params a list of (optional) parameters to use in indexing (when creating the index)
 #' @param Time_Params a list of parameters to use in querying. Setting \emph{Time_Params} to NULL will reset
 #' @param space a character string (optional). The metric space to create for this index. Page 31 of the manual (see \emph{references}) explains all available inputs
@@ -147,7 +148,7 @@ TO_scipy_sparse = function(R_sparse_matrix) {
 #' @export
 #' @details
 #'
-#' \emph{input_data} parameter : In case of numeric data the \emph{input_data} parameter should be either an R matrix object or a scipy sparse matrix. Additionally, the \emph{input_data} parameter can be a list including more than one matrices / sparse-matrices having the same number of columns ( this is ideal for instance if the user wants to include both a train and a test dataset in the created index )
+#' \emph{input_data} parameter : In case of numeric data the \emph{input_data} parameter should be either an R matrix object or a scipy sparse matrix. Additionally, the \emph{input_data} parameter can be a list including more than one matrices / sparse-matrices having the same number of columns ( this is ideal for instance if the user wants to include both a train and a test dataset in the created index ). The indices of the second matrix continue after the last row of the first one, as if the matrices were combined with \emph{rbind()}
 #'
 #' the \emph{Knn_Query} function finds the approximate K nearest neighbours of a vector in the index
 #'
@@ -190,7 +191,7 @@ TO_scipy_sparse = function(R_sparse_matrix) {
 #'
 #'  \item{\code{--------------}}{}
 #'
-#'  \item{\code{knn_Query_Batch(query_data, k = 5, num_threads = 1)}}{}
+#'  \item{\code{knn_Query_Batch(query_data, k = 5, num_threads = 1, exclude_self = NULL)}}{}
 #'
 #'  \item{\code{--------------}}{}
 #'
@@ -216,16 +217,24 @@ TO_scipy_sparse = function(R_sparse_matrix) {
 #'       init_nms = NMSlib$new(input_data = x)
 #'
 #'
-#'       # returns a 1-dimensional vector (index, distance)
-#'       #--------------------------------------------------
+#'       # returns a 1-dimensional vector (index, distance), the first is the row itself
+#'       #------------------------------------------------------------------------------
 #'
 #'       init_nms$Knn_Query(query_data_row = x[1, ], k = 5)
 #'
 #'
-#'       # returns knn's for all data
-#'       #---------------------------
+#'       # returns knn's for all data ( without the row itself )
+#'       #------------------------------------------------------
 #'
 #'       all_dat = init_nms$knn_Query_Batch(x, k = 5, num_threads = 1)
+#'
+#'
+#'       # returns knn's for new data
+#'       #---------------------------
+#'
+#'       x_new = matrix(runif(100), nrow = 10, ncol = 10)
+#'
+#'       new_dat = init_nms$knn_Query_Batch(x_new, k = 5, num_threads = 1)
 #'     }
 #'   }
 #' }, silent=TRUE)
@@ -276,14 +285,24 @@ NMSlib <- R6::R6Class("NMSlib",
 
                            if (inherits(input_data, "list")) {
 
-                             for (ITEM in 1:length(input_data)) {
+                             previous_rows = 0
 
-                               private$index$addDataPointBatch(input_data[[ITEM]])                    # here it's important, in case of matrices, that the columns of each object are equal, otherwise it will throw an error
+                             for (ITEM in seq_along(input_data)) {
+
+                               item_rows = number_of_rows(input_data[[ITEM]])
+
+                               ids = reticulate::np_array(previous_rows + seq_len(item_rows) - 1, dtype = "int32")      # continue the numbering of the previous item, otherwise 'nmslib' begins from 0 for each item
+
+                               private$index$addDataPointBatch(input_data[[ITEM]], ids)               # here it's important, in case of matrices, that the columns of each object are equal, otherwise it will throw an error
+
+                               previous_rows = previous_rows + item_rows
                              }
                            }
                            else {
                              private$index$addDataPointBatch(input_data)
                            }
+
+                           private$input_data = input_data                                          # to find out in the 'knn_Query_Batch' method if the queries are the data of the index ( R does not copy the data )
 
 
                            # "createIndex" OR load from a file-path an already saved index
@@ -318,32 +337,30 @@ NMSlib <- R6::R6Class("NMSlib",
                          # 'knnQuery' function       [ returns index and distance for a single row -- Finds the approximate (or exact when brute force is used) K nearest neighbours of a vector in the index ]
                          #--------------------
 
-                         Knn_Query = function(query_data_row, k = 5, include_query_data_row_index = FALSE) {
+                         Knn_Query = function(query_data_row, k = 5, include_query_data_row_index = lifecycle::deprecated()) {
+
+                           exclude_first = FALSE
 
                            if (lifecycle::is_present(include_query_data_row_index)) {
 
                              lifecycle::deprecate_warn(
-                               when = "1.0.6",
+                               when = "1.1.0",
                                what = "Knn_Query(include_query_data_row_index)",
-                               details = "The 'include_query_data_row_index' parameter will be removed in version 1.1.0 and the output values and indices of the 'Knn_Query()' function will include also the (potential) value and index of the matched 'query_data_row' input! (currently is excluded by default)"
+                               details = "The 'Knn_Query()' method returns the 'k' nearest neighbours, including the 'query_data_row' itself if it is part of the 'input_data'."
                              )
+
+                             exclude_first = !include_query_data_row_index
                            }
 
-                           idx_dists_single_ROW = private$index$knnQuery(query_data_row, as.integer(k + 1))           # add 1 because I'll remove the first item ( see next line )
+                           idx_dists_single_ROW = private$index$knnQuery(query_data_row, as.integer(k + exclude_first))
 
-                           indices = idx_dists_single_ROW[[1]]
-                           indices = indices + 1                     # account for the indexing differences betw. Python and R
-                           values = idx_dists_single_ROW[[2]]
+                           indices = as.vector(idx_dists_single_ROW[[1]]) + 1                     # account for the indexing differences betw. Python and R
+                           values = as.vector(idx_dists_single_ROW[[2]])
 
-                           if (!include_query_data_row_index) {
-                             remove_index = 1                        # remove the 1st index
+                           if (exclude_first) {
+                             indices = indices[-1]
+                             values = values[-1]
                            }
-                           else {
-                             remove_index = k + 1                    # remove the last index
-                           }
-
-                           indices = indices[-remove_index]          # remove either the first or last index depending on the 'include_query_data_row_index' parameter as it includes also the distance between a row with itself [ !! this might not always true if the row doesn't exist in the data (new external data row) or if the distances of all "k" are 0.0, meaning that the 1st index (lowest distance) might not be input "query_data_row" but one of the other "k" nearest values (no match of the input with the lowest distance) ]
-                           values = values[-remove_index]
 
                            return(list(indices, values))
                          },
@@ -352,12 +369,27 @@ NMSlib <- R6::R6Class("NMSlib",
                          # 'knnQueryBatch' function     [ Performs multiple queries on the index, distributing the work over a thread pool ]
                          #-------------------------
 
-                         knn_Query_Batch = function(query_data, k = 5, num_threads = 1) {
+                         knn_Query_Batch = function(query_data, k = 5, num_threads = 1, exclude_self = NULL) {
 
                            if (inherits(query_data, "data.frame")) stop("the 'query_data' parameter is a data frame. For the function to run error free convert the data frame to a matrix", call. = F)
 
-                           tmp_lst = private$index$knnQueryBatch(query_data, as.integer(k + 1), as.integer(num_threads))        # add 1 to account for the indexing differences betw. Python and R  [ adjusted also in the Rcpp function ]
-                           idx_dists_ = nmslib_idx_dist(tmp_lst, k, num_threads)                                                # Rcpp function [ parallelized ]
+                           if (!(is.null(exclude_self) || isTRUE(exclude_self) || isFALSE(exclude_self))) stop("the 'exclude_self' parameter should be either NULL, TRUE or FALSE", call. = F)
+
+                           same_data = identical(query_data, private$input_data)
+
+                           # 0 : keep all neighbours, 1 : exclude the first neighbour, 2 : exclude the row itself
+
+                           exclude = 0
+
+                           if (is.null(exclude_self)) {
+                             if (same_data) exclude = 2
+                           }
+                           else if (exclude_self) {
+                             exclude = ifelse(same_data, 2, 1)
+                           }
+
+                           tmp_lst = private$index$knnQueryBatch(query_data, as.integer(k + (exclude > 0)), as.integer(num_threads))        # one neighbour more, if one of them will be excluded
+                           idx_dists_ = nmslib_idx_dist(tmp_lst, k, num_threads, exclude)                                                   # Rcpp function [ parallelized ]
 
                            return(idx_dists_)
                          },
@@ -373,9 +405,25 @@ NMSlib <- R6::R6Class("NMSlib",
                        ),
 
                        private = list(
-                         index = NULL
+                         index = NULL,
+                         input_data = NULL
                        )
 )
+
+
+
+#' number of rows of a matrix, of a scipy sparse matrix or of a list / vector of objects
+#'
+#' @keywords internal
+
+number_of_rows = function(x) {
+
+  if (!is.null(nrow(x))) return(nrow(x))
+
+  if (inherits(x, "python.builtin.object")) return(as.integer(reticulate::py_to_r(x$shape)[[1]]))
+
+  length(x)
+}
 
 
 
@@ -399,17 +447,10 @@ inner_kernel_function = function(y_matrix, dist_matrix, Levels, weights_function
 
   #------------------------------------ import internal functions from KernelKnn
 
-  normalized = import_internal('normalized')
   func_tbl_dist = import_internal('func_tbl_dist')
   func_tbl = import_internal('func_tbl')
   FUNCTION_weights = import_internal('FUNCTION_weights')
-  switch_secondary = import_internal('switch_secondary')
-  switch.ops = import_internal('switch.ops')
   FUN_kernels = import_internal('FUN_kernels')
-  func_categorical_preds = import_internal('func_categorical_preds')
-  func_shuffle = import_internal('func_shuffle')
-  class_folds = import_internal('class_folds')
-  regr_folds = import_internal('regr_folds')
 
   #------------------------------------
 
@@ -519,13 +560,22 @@ KernelKnn_nmslib = function(data,
     if (inherits(TEST_data, "data.frame")) stop("the 'TEST_data' parameter is a data frame. For the function to run error free convert the data frame to a matrix", call. = F)
   }
 
-  init_nmslib = NMSlib$new(input_data = data, Index_Params, Time_Params, space, space_params, method, data_type, dtype, index_filepath, print_progress)
+  init_nmslib = NMSlib$new(input_data = data,
+                           Index_Params = Index_Params,
+                           Time_Params = Time_Params,
+                           space = space,
+                           space_params = space_params,
+                           method = method,
+                           data_type = data_type,
+                           dtype = dtype,
+                           index_filepath = index_filepath,
+                           print_progress = print_progress)
 
   if (!is.null(TEST_data)) {
-    knn_idx_dist = init_nmslib$knn_Query_Batch(TEST_data, k, num_threads)
+    knn_idx_dist = init_nmslib$knn_Query_Batch(TEST_data, k, num_threads, exclude_self = FALSE)
   }
   else {
-    knn_idx_dist = init_nmslib$knn_Query_Batch(data, k, num_threads)
+    knn_idx_dist = init_nmslib$knn_Query_Batch(data, k, num_threads, exclude_self = TRUE)         # a row is not a neighbour of itself
   }
 
   out_y = y_idxs(knn_idx_dist$knn_idx, y, num_threads)

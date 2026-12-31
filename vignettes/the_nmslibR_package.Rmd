@@ -253,8 +253,8 @@ init_nms = NMSlib$new(input_data = as.matrix(sift_10k), Index_Params = index_par
 
 ```{r, eval = F, echo = T}
 
-# returns a 1-dimensional vector
-#-------------------------------
+# returns a 1-dimensional vector ( the nearest neighbour is the row itself )
+#---------------------------------------------------------------------------
 
 init_nms$Knn_Query(query_data_row = as.matrix(sift_10k[1, ]), k = 5)
 
@@ -265,10 +265,10 @@ init_nms$Knn_Query(query_data_row = as.matrix(sift_10k[1, ]), k = 5)
 ```{r, eval = F, echo = T}
 
 [[1]]
-[1]    2    6 4585 9256  140                    # indices
+[1]    1    2    6 4585 9256                    # indices
 
 [[2]]
-[1] 18724 24320 68158 69067 70321               # distances
+[1]     0 18724 24320 68158 69067               # distances
  
 ```
 
@@ -276,8 +276,8 @@ init_nms$Knn_Query(query_data_row = as.matrix(sift_10k[1, ]), k = 5)
 
 ```{r, eval = F, echo = T}
 
-# returns knn's for all data
-#---------------------------
+# returns knn's for all data ( by default without the row itself, because the queries are the data of the index )
+#---------------------------------------------------------------------------------------------------------------
 
 all_dat = init_nms$knn_Query_Batch(as.matrix(sift_10k), k = 5, num_threads = 1)
 

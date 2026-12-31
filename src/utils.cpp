@@ -3,6 +3,8 @@
 // [[Rcpp::plugins(openmp)]]
 // [[Rcpp::plugins(cpp17)]]
 
+#include <algorithm>
+
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -10,41 +12,64 @@
 
 
 // return a named Rcpp list for the output list [ NA's if length of knn's not equal for all cases ]
+// exclude = 0 : keep all neighbours
+// exclude = 1 : exclude the first (nearest) neighbour of each row
+// exclude = 2 : exclude the row itself. The queries must be the data of the index, in the same order. If a row is not
+//               among its own neighbours (approximate search or duplicated rows) then its last neighbour is excluded
 //
 
 // [[Rcpp::export]]
-Rcpp::List nmslib_idx_dist(std::vector<std::vector<std::vector<double> > >& input_list, unsigned int k, int threads = 1) {
+Rcpp::List nmslib_idx_dist(std::vector<std::vector<std::vector<double> > >& input_list, unsigned int k, int threads = 1, int exclude = 0) {
 
   #ifdef _OPENMP
   omp_set_num_threads(threads);
   #endif
 
   unsigned int ROWS = input_list.size();
+
   arma::mat indices(ROWS, k), distances(ROWS, k);
+
   indices.fill(arma::datum::nan);
+
   distances.fill(arma::datum::nan);
-  unsigned int i, j;
+
+  unsigned int i;
 
   #ifdef _OPENMP
-  #pragma omp parallel for schedule(static) shared(ROWS, input_list, indices, distances) private(i,j)
+  #pragma omp parallel for schedule(static) shared(ROWS, k, exclude, input_list, indices, distances) private(i)
   #endif
-  for (i = 0; i < ROWS; i++) {
+  for (i = 0; i < ROWS; i++) {                                           // each thread writes only in its own rows
 
-    std::vector<std::vector<double> > inner_vec = input_list[i];
-    std::vector<double> inner_idx = inner_vec[0];
-    std::vector<double> inner_dist = inner_vec[1];                         // it is possible that the length of a vector differs [ not equal to k -- in that case it takes the value of NA ]
+    const std::vector<double>& inner_idx = input_list[i][0];
 
-    for (j = 1; j < inner_dist.size(); j++) {                              // indexing of inner vector begins from 1
+    const std::vector<double>& inner_dist = input_list[i][1];            // it is possible that the length of a vector differs [ not equal to k -- in that case it takes the value of NA ]
 
-      #ifdef _OPENMP
-      #pragma omp atomic write
-      #endif
-      indices(i, j-1) = inner_idx[j] + 1;                                  // when populating matrices the indices begin from 0 ALSO add 1 ( + 1) to account for the difference in indexing between C++ and R
+    unsigned int size = std::min(inner_idx.size(), inner_dist.size());
 
-      #ifdef _OPENMP
-      #pragma omp atomic write
-      #endif
-      distances(i, j-1) = inner_dist[j];
+    unsigned int skip = size;                                            // position of the neighbour to exclude [ 'size' means none ]
+
+    if (exclude == 1) {
+
+      skip = 0;
+    }
+
+    if (exclude == 2) {
+
+      skip = std::find(inner_idx.begin(), inner_idx.begin() + size, (double) i) - inner_idx.begin();
+    }
+
+    unsigned int col = 0;
+
+    for (unsigned int j = 0; j < size && col < k; j++) {
+
+      if (j != skip) {
+
+        indices(i, col) = inner_idx[j] + 1;                              // add 1 ( + 1) to account for the difference in indexing between C++ and R
+
+        distances(i, col) = inner_dist[j];
+
+        col++;
+      }
     }
   }
 

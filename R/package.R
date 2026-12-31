@@ -1,32 +1,16 @@
-#---------------------------------------------------------------------------------
-# An alternative way of configuration - not tested on CRAN yet - is the following:
-#   https://github.com/rstudio/reticulate/issues/883#issuecomment-775552812
-#   https://github.com/kevinushey/usespandas/blob/master/DESCRIPTION
-#   https://github.com/kevinushey/usespandas/blob/master/R/zzz.R
-#---------------------------------------------------------------------------------
+# https://github.com/rstudio/reticulate
 
 
 NMSLIB <- NULL; SCP <- NULL;
 
+
 .onLoad <- function(libname, pkgname) {
 
-  # reticulate::configure_environment(pkgname, force = TRUE)               # this R programming line is related to the weblinks at the top of the file (see also the documentation)
+  # the python packages that 'reticulate' installs in a temporary environment, if the user has not selected a python configuration
+  reticulate::py_require(c("nmslib", "scipy"))
 
-  try({
-    if (reticulate::py_available(initialize = FALSE)) {
+  # delay load the modules ( python will only be started when they are accessed via $ )
+  NMSLIB <<- reticulate::import("nmslib", delay_load = TRUE)
 
-      try({
-        NMSLIB <<- reticulate::import("nmslib", delay_load = TRUE)
-      }, silent=TRUE)
-
-      try({
-        SCP <<- reticulate::import("scipy", delay_load = TRUE, convert = FALSE)
-      }, silent=TRUE)
-    }
-  }, silent=TRUE)
-}
-
-
-.onAttach <- function(libname, pkgname) {
-  packageStartupMessage("If the 'nmslibR' package gives the following error: 'attempt to apply non-function' then make sure to open a new R session and run 'reticulate::py_config()' before loading the package!")
+  SCP <<- reticulate::import("scipy.sparse", delay_load = TRUE, convert = FALSE)
 }

@@ -1,4 +1,18 @@
 
+## nmslibR 1.1.0
+
+* I fixed the *KernelKnn_nmslib()* and *KernelKnnCV_nmslib()* functions, which gave the error *object 'normalized' not found* with version 1.1.7 of the *KernelKnn* package
+* **Results can change**: the nearest neighbour of *new data* was excluded, because the functions assumed that the first neighbour is always the row itself. This has an effect on *KernelKnn_nmslib()* if the *TEST_data* parameter is given, on *KernelKnnCV_nmslib()* and on the *knn_Query_Batch()* method. The predictions for the rows of the *data* parameter itself are the same as before
+* The *knn_Query_Batch()* method has the new *exclude_self* parameter. By default a row is excluded from its own neighbours only if the *query_data* and the *input_data* are the same object. In case of duplicated rows the row itself is excluded, and not one of its duplicates
+* The *Knn_Query()* method returns the *k* nearest neighbours including the *query_data_row* itself, as announced in version 1.0.7. The *include_query_data_row_index* parameter is deprecated, and only if it is used a warning is given
+* If the *input_data* parameter of the *NMSlib* class is a list, then the indices of the second and all following matrices continue after the last row of the previous one. Before, the indices of each matrix began from 1
+* The *print_progress* parameter of *KernelKnn_nmslib()* and *KernelKnnCV_nmslib()* had no effect
+* Python, *nmslib* and *scipy* don't have to be installed beforehand: if no Python configuration is selected, then *reticulate* installs them in a temporary environment the first time that they are used. This requires *reticulate* (>= 1.41.0). An existing Python configuration is used as before, and must include *nmslib* and *scipy*
+* The modules are now also found if Python was not started before loading the package (previously this gave the error 'attempt to apply non-function'). I removed the corresponding startup message
+* I registered the native routines with *R_forceSymbols()* due to a NOTE on CRAN
+* I updated the README.md file and added tests that don't require Python
+
+
 ## nmslibR 1.0.7
 
 * I've added the *include_query_data_row_index* parameter to the *Knn_Query()* method of the *NMSlib* R6 Class and at the same time I added a deprecation warning for this parameter, because this method currently excludes by default the first output index and value. By setting the *include_query_data_row_index* to TRUE the first output index and value will be returned. This change will take effect in version 1.1.0 and the *Knn_Query()* method will return the first output index and value by default.

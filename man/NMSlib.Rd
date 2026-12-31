@@ -13,11 +13,9 @@
 }
 \description{
 Non metric space library
-
-Non metric space library
 }
 \details{
-\emph{input_data} parameter : In case of numeric data the \emph{input_data} parameter should be either an R matrix object or a scipy sparse matrix. Additionally, the \emph{input_data} parameter can be a list including more than one matrices / sparse-matrices having the same number of columns ( this is ideal for instance if the user wants to include both a train and a test dataset in the created index )
+\emph{input_data} parameter : In case of numeric data the \emph{input_data} parameter should be either an R matrix object or a scipy sparse matrix. Additionally, the \emph{input_data} parameter can be a list including more than one matrices / sparse-matrices having the same number of columns ( this is ideal for instance if the user wants to include both a train and a test dataset in the created index ). The indices of the second matrix continue after the last row of the first one, as if the matrices were combined with \emph{rbind()}
 
 the \emph{Knn_Query} function finds the approximate K nearest neighbours of a vector in the index
 
@@ -44,7 +42,7 @@ If the \emph{index_filepath} parameter is not NULL then an existing index will b
 
  \item{\code{--------------}}{}
 
- \item{\code{knn_Query_Batch(query_data, k = 5, num_threads = 1)}}{}
+ \item{\code{knn_Query_Batch(query_data, k = 5, num_threads = 1, exclude_self = NULL)}}{}
 
  \item{\code{--------------}}{}
 
@@ -66,16 +64,24 @@ try({
       init_nms = NMSlib$new(input_data = x)
 
 
-      # returns a 1-dimensional vector (index, distance)
-      #--------------------------------------------------
+      # returns a 1-dimensional vector (index, distance), the first is the row itself
+      #------------------------------------------------------------------------------
 
       init_nms$Knn_Query(query_data_row = x[1, ], k = 5)
 
 
-      # returns knn's for all data
-      #---------------------------
+      # returns knn's for all data ( without the row itself )
+      #------------------------------------------------------
 
       all_dat = init_nms$knn_Query_Batch(x, k = 5, num_threads = 1)
+
+
+      # returns knn's for new data
+      #---------------------------
+
+      x_new = matrix(runif(100), nrow = 10, ncol = 10)
+
+      new_dat = init_nms$knn_Query_Batch(x_new, k = 5, num_threads = 1)
     }
   }
 }, silent=TRUE)
@@ -95,20 +101,21 @@ https://github.com/nmslib/nmslib/blob/master/manual/spaces.md
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-new}{\code{NMSlib$new()}}
-\item \href{#method-Knn_Query}{\code{NMSlib$Knn_Query()}}
-\item \href{#method-knn_Query_Batch}{\code{NMSlib$knn_Query_Batch()}}
-\item \href{#method-save_Index}{\code{NMSlib$save_Index()}}
-\item \href{#method-clone}{\code{NMSlib$clone()}}
-}
+  \itemize{
+    \item \href{#method-NMSlib-initialize}{\code{NMSlib$new()}}
+    \item \href{#method-NMSlib-Knn_Query}{\code{NMSlib$Knn_Query()}}
+    \item \href{#method-NMSlib-knn_Query_Batch}{\code{NMSlib$knn_Query_Batch()}}
+    \item \href{#method-NMSlib-save_Index}{\code{NMSlib$save_Index()}}
+    \item \href{#method-NMSlib-clone}{\code{NMSlib$clone()}}
+  }
 }
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-new"></a>}}
-\if{latex}{\out{\hypertarget{method-new}{}}}
-\subsection{Method \code{new()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{NMSlib$new(
+\if{html}{\out{<a id="method-NMSlib-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-NMSlib-initialize}{}}}
+\subsection{\code{NMSlib$new()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{NMSlib$new(
   input_data,
   Index_Params = NULL,
   Time_Params = NULL,
@@ -120,110 +127,109 @@ https://github.com/nmslib/nmslib/blob/master/manual/spaces.md
   index_filepath = NULL,
   load_data = FALSE,
   print_progress = FALSE
-)}\if{html}{\out{</div>}}
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{input_data}}{the input data. See \emph{details} for more information}
+      \item{\code{Index_Params}}{a list of (optional) parameters to use in indexing (when creating the index)}
+      \item{\code{Time_Params}}{a list of parameters to use in querying. Setting \emph{Time_Params} to NULL will reset}
+      \item{\code{space}}{a character string (optional). The metric space to create for this index. Page 31 of the manual (see \emph{references}) explains all available inputs}
+      \item{\code{space_params}}{a list of (optional) parameters for configuring the space. See the \emph{references} manual for more details.}
+      \item{\code{method}}{a character string specifying the index method to use}
+      \item{\code{data_type}}{a character string. One of 'DENSE_UINT8_VECTOR', 'DENSE_VECTOR', 'OBJECT_AS_STRING' or 'SPARSE_VECTOR'}
+      \item{\code{dtype}}{a character string. Either 'FLOAT' or 'INT'}
+      \item{\code{index_filepath}}{a character string specifying the path to a file, where an existing index is saved}
+      \item{\code{load_data}}{a boolean. If TRUE then besides the index also the saved data will be loaded. This parameter is used when the \emph{index_filepath} parameter is not NULL (see the web links in the \emph{references} section for more details). The user might also have to specify the \emph{skip_optimized_index} parameter of the \emph{Index_Params} in the "init" method}
+      \item{\code{print_progress}}{a boolean (either TRUE or FALSE). Whether or not to display progress bar}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{input_data}}{the input data. See \emph{details} for more information}
-
-\item{\code{Index_Params}}{a list of (optional) parameters to use in indexing (when creating the index)}
-
-\item{\code{Time_Params}}{a list of parameters to use in querying. Setting \emph{Time_Params} to NULL will reset}
-
-\item{\code{space}}{a character string (optional). The metric space to create for this index. Page 31 of the manual (see \emph{references}) explains all available inputs}
-
-\item{\code{space_params}}{a list of (optional) parameters for configuring the space. See the \emph{references} manual for more details.}
-
-\item{\code{method}}{a character string specifying the index method to use}
-
-\item{\code{data_type}}{a character string. One of 'DENSE_UINT8_VECTOR', 'DENSE_VECTOR', 'OBJECT_AS_STRING' or 'SPARSE_VECTOR'}
-
-\item{\code{dtype}}{a character string. Either 'FLOAT' or 'INT'}
-
-\item{\code{index_filepath}}{a character string specifying the path to a file, where an existing index is saved}
-
-\item{\code{load_data}}{a boolean. If TRUE then besides the index also the saved data will be loaded. This parameter is used when the \emph{index_filepath} parameter is not NULL (see the web links in the \emph{references} section for more details). The user might also have to specify the \emph{skip_optimized_index} parameter of the \emph{Index_Params} in the "init" method}
-
-\item{\code{print_progress}}{a boolean (either TRUE or FALSE). Whether or not to display progress bar}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-Knn_Query"></a>}}
-\if{latex}{\out{\hypertarget{method-Knn_Query}{}}}
-\subsection{Method \code{Knn_Query()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{NMSlib$Knn_Query(query_data_row, k = 5, include_query_data_row_index = FALSE)}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-NMSlib-Knn_Query"></a>}}
+\if{latex}{\out{\hypertarget{method-NMSlib-Knn_Query}{}}}
+\subsection{\code{NMSlib$Knn_Query()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{NMSlib$Knn_Query(
+  query_data_row,
+  k = 5,
+  include_query_data_row_index = lifecycle::deprecated()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{query_data_row}}{a vector to query for}
+      \item{\code{k}}{an integer. The number of neighbours to return}
+      \item{\code{include_query_data_row_index}}{this parameter is deprecated. The \emph{Knn_Query} method returns the \emph{k} nearest neighbours, including the \emph{query_data_row} itself if it is part of the \emph{input_data}. Setting it to FALSE excludes the first neighbour, as in the versions before 1.1.0}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{query_data_row}}{a vector to query for}
-
-\item{\code{k}}{an integer. The number of neighbours to return}
-
-\item{\code{include_query_data_row_index}}{a boolean. If TRUE then the index of the query data row will be returned as well. It currently defaults to FALSE which means the first matched index is excluded from the results (this parameter will be removed in version 1.1.0 and the output behavior of the function will be changed too - see the deprecation warning)}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-knn_Query_Batch"></a>}}
-\if{latex}{\out{\hypertarget{method-knn_Query_Batch}{}}}
-\subsection{Method \code{knn_Query_Batch()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{NMSlib$knn_Query_Batch(query_data, k = 5, num_threads = 1)}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-NMSlib-knn_Query_Batch"></a>}}
+\if{latex}{\out{\hypertarget{method-NMSlib-knn_Query_Batch}{}}}
+\subsection{\code{NMSlib$knn_Query_Batch()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{NMSlib$knn_Query_Batch(query_data, k = 5, num_threads = 1, exclude_self = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{query_data}}{the query_data parameter should be of the same type with the \emph{input_data} parameter. Queries to query for}
+      \item{\code{k}}{an integer. The number of neighbours to return}
+      \item{\code{num_threads}}{an integer. The number of threads to use}
+      \item{\code{exclude_self}}{either NULL, TRUE or FALSE. Whether a row should be excluded from its own neighbours. If NULL (the default) then each row is excluded only if the \emph{query_data} is the same object as the \emph{input_data}. If TRUE and the \emph{query_data} differs from the \emph{input_data} (for instance a subset of its rows) then the first neighbour of each row is excluded. Set it to FALSE to receive always the \emph{k} nearest neighbours}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{query_data}}{the query_data parameter should be of the same type with the \emph{input_data} parameter. Queries to query for}
-
-\item{\code{k}}{an integer. The number of neighbours to return}
-
-\item{\code{num_threads}}{an integer. The number of threads to use}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-save_Index"></a>}}
-\if{latex}{\out{\hypertarget{method-save_Index}{}}}
-\subsection{Method \code{save_Index()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{NMSlib$save_Index(filename, save_data = FALSE)}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-NMSlib-save_Index"></a>}}
+\if{latex}{\out{\hypertarget{method-NMSlib-save_Index}{}}}
+\subsection{\code{NMSlib$save_Index()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{NMSlib$save_Index(filename, save_data = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{filename}}{a character string specifying the path. The filename to save ( in case of the \emph{save_Index} method ) or the filename to load ( in case of the \emph{load_Index} method )}
+      \item{\code{save_data}}{a boolean. If TRUE then besides the index also the data will be saved (see the web links in the \emph{references} section for more details)}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{filename}}{a character string specifying the path. The filename to save ( in case of the \emph{save_Index} method ) or the filename to load ( in case of the \emph{load_Index} method )}
-
-\item{\code{save_data}}{a boolean. If TRUE then besides the index also the data will be saved (see the web links in the \emph{references} section for more details)}
-}
-\if{html}{\out{</div>}}
-}
-}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-clone"></a>}}
-\if{latex}{\out{\hypertarget{method-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{NMSlib$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-NMSlib-clone"></a>}}
+\if{latex}{\out{\hypertarget{method-NMSlib-clone}{}}}
+\subsection{\code{NMSlib$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{NMSlib$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

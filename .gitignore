@@ -1,2 +1,14 @@
 docs/
+inst/doc
+.Rproj.user
+*.Rproj
 .Rhistory
+.RData
+.Renviron
+.vscode/
+.claude/
+CLAUDE.md
+.code/
+src/*.o
+src/*.so
+src/*.dll

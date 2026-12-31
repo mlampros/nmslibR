@@ -1,20 +1,20 @@
 Package: nmslibR
 Type: Package
 Title: Non Metric Space (Approximate) Library
-Version: 1.0.7
-Date: 2023-02-01
+Version: 1.1.0
+Date: 2026-12-31
 Authors@R: c( person("Lampros", "Mouselimis", email = "mouselimislampros@gmail.com", role = c("aut", "cre"), comment = c(ORCID = "https://orcid.org/0000-0002-8024-1546")), person("B.", "Naidan", role = "cph", comment = "Author of the Non-Metric Space Library (NMSLIB)"), person("L.", "Boytsov", role = "cph", comment = "Author of the Non-Metric Space Library (NMSLIB)"), person("Yu.", "Malkov", role = "cph", comment = "Author of the Non-Metric Space Library (NMSLIB)"), person("B.", "Frederickson", role = "cph", comment = "Author of the Non-Metric Space Library (NMSLIB)"), person("D.", "Novak", role = "cph", comment = "Author of the Non-Metric Space Library (NMSLIB)") )
 BugReports: https://github.com/mlampros/nmslibR/issues
-URL: https://github.com/mlampros/nmslibR
+URL: https://github.com/mlampros/nmslibR, https://mlampros.github.io/nmslibR/
 Description: A Non-Metric Space Library ('NMSLIB' <https://github.com/nmslib/nmslib>) wrapper, which according to the authors "is an efficient cross-platform similarity search library and a toolkit for evaluation of similarity search methods. The goal of the 'NMSLIB' <https://github.com/nmslib/nmslib> Library is to create an effective and comprehensive toolkit for searching in generic non-metric spaces. Being comprehensive is important, because no single method is likely to be sufficient in all cases. Also note that exact solutions are hardly efficient in high dimensions and/or non-metric spaces. Hence, the main focus is on approximate methods". The wrapper also includes Approximate Kernel k-Nearest-Neighbor functions based on the 'NMSLIB' <https://github.com/nmslib/nmslib> 'Python' Library.
 License: Apache License (>= 2.0)
-SystemRequirements: python3-dev: apt-get install -y python3-dev (deb), python3-pip: apt-get install -y python3-pip (deb), numpy: pip3 install numpy (deb), scipy: pip3 install scipy (deb), nmslib: pip3 install --no-binary :all: nmslib (deb)
+SystemRequirements: Python (>= 3.8), nmslib, scipy. If no Python configuration is selected, then 'reticulate' installs all of them automatically (see the README file).
 Encoding: UTF-8
 Depends:
-    R(>= 3.2.3)
+    R(>= 3.5.0)
 Imports: 
     Rcpp (>= 0.12.7), 
-    reticulate,
+    reticulate (>= 1.41.0),
     R6, 
     Matrix, 
     KernelKnn, 
@@ -27,11 +27,4 @@ Suggests:
     knitr,
     rmarkdown
 VignetteBuilder: knitr
-RoxygenNote: 7.2.3
-Config/reticulate:
-  list(
-    packages = list(
-      list(package = "nmslib", pip = TRUE),
-      list(package = "scipy", pip = TRUE)
-    )
-  )
+RoxygenNote: 7.3.2
